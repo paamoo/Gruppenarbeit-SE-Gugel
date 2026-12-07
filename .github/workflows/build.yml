@@ -9,6 +9,7 @@ on:
 env:
   REGISTRY: container-registry.gugel.dev
   IMAGE: container-registry.gugel.dev/group8/math-formulas
+  VERSION: v1.0
 
 jobs:
   build:
@@ -27,7 +28,7 @@ jobs:
         run: mvn -B package
 
       - name: Build image
-        run: docker build -f src/main/docker/Dockerfile.jvm -t $IMAGE:${GITHUB_SHA::7} -t $IMAGE:latest .
+        run: docker build -f src/main/docker/Dockerfile.jvm -t $IMAGE:$VERSION -t $IMAGE:${GITHUB_SHA::7} -t $IMAGE:latest .
 
       # Gepusht wird nur nach dem Merge auf main, nicht bei PRs
       - name: Login registry
@@ -41,5 +42,6 @@ jobs:
       - name: Push image
         if: github.event_name == 'push'
         run: |
+          docker push $IMAGE:$VERSION
           docker push $IMAGE:${GITHUB_SHA::7}
           docker push $IMAGE:latest
