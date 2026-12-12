@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # Prüft die Maven-Abhängigkeiten wöchentlich und öffnet automatisch
+  # PRs mit Updates für verwundbare/veraltete Libraries.
+  - package-ecosystem: maven
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

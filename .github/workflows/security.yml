@@ -1,0 +1,58 @@
+name: Security Scans
+
+# Läuft bei PRs auf main und bei Push auf main.
+# Alle Scans im "nur berichten"-Modus: ein Fund macht den Build NICHT rot
+# (exit-code: 0). Zum Scharfschalten später exit-code auf 1 setzen.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  IMAGE: container-registry.gugel.dev/group8/math-formulas
+
+jobs:
+  # SCA: prüft die Projekt-Abhängigkeiten (pom.xml) gegen die CVE-Datenbank
+  dependencies:
+    name: SCA (Dependencies)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          exit-code: 0
+          format: table
+
+  # Image-Scan: baut das Image und prüft die OS-Pakete der Layer
+  image:
+    name: Image Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Maven build (ohne Tests, nur Artefakt für das Image)
+        run: mvn -B package -DskipTests
+
+      - name: Build image
+        run: docker build -f src/main/docker/Dockerfile.jvm -t $IMAGE:scan .
+
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}:scan
+          severity: CRITICAL,HIGH
+          exit-code: 0
+          format: table
